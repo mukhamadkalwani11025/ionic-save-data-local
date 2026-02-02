@@ -1,40 +1,73 @@
 import { Injectable } from '@angular/core';
-import { Preferences } from '@capacitor/preferences'; // 1. Import Preferences
+import { Preferences } from '@capacitor/preferences';
 
 @Injectable({
   providedIn: 'root'
 })
 export class DataMahasiswaService {
 
-  // Kunci penyimpanan (ibarat nama laci)
+  // Kunci penyimpanan (nama laci di penyimpanan)
   private KEY_MAHASISWA = 'data_mahasiswa_app';
 
   constructor() { }
 
+  // ===============================
   // FUNGSI 1: Membaca Data
+  // ===============================
   async getData() {
-    // Ambil data mentah dari penyimpanan
     const { value } = await Preferences.get({ key: this.KEY_MAHASISWA });
-
-    // Jika ada datanya, kembalikan dalam bentuk Objek (JSON Parse)
-    // Jika kosong, kembalikan array kosong []
     return value ? JSON.parse(value) : [];
   }
 
+  // ===============================
   // FUNGSI 2: Menambah Data Baru
+  // ===============================
   async tambahData(mahasiswaBaru: any) {
-    // 1. Ambil data lama dulu
     const dataLama = await this.getData();
 
-    // 2. Tambahkan data baru ke array data lama
-    // (Beri ID otomatis berdasarkan timestamp agar unik)
+    // Buat ID unik otomatis
     mahasiswaBaru.id = Date.now();
     dataLama.push(mahasiswaBaru);
 
-    // 3. Simpan kembali ke Preferences dalam bentuk String (JSON Stringify)
     return await Preferences.set({
       key: this.KEY_MAHASISWA,
       value: JSON.stringify(dataLama)
     });
   }
+
+  // ===============================
+  // FUNGSI 3: Menghapus Data
+  // ===============================
+  async hapusData(id: number) {
+    // 1. Ambil data lama
+    const dataLama = await this.getData();
+
+    // 2. Filter → buang data yang ID-nya sama dengan id yang dikirim
+    const dataBaru = dataLama.filter((item: any) => item.id !== id);
+
+    // 3. Simpan kembali data yang sudah difilter
+    return await Preferences.set({
+      key: this.KEY_MAHASISWA,
+      value: JSON.stringify(dataBaru)
+    });
+  }
+
+  // FUNGSI UPDATE DATA
+  async updateData(dataUpdate: any) {
+    const dataLama = await this.getData();
+
+    const index = dataLama.findIndex(
+      (item: any) => item.id === dataUpdate.id
+    );
+
+    if (index !== -1) {
+      dataLama[index] = dataUpdate;
+    }
+
+    return await Preferences.set({
+      key: this.KEY_MAHASISWA,
+      value: JSON.stringify(dataLama)
+    });
+  }
+
 }
